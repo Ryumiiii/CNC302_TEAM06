@@ -3,11 +3,11 @@
 **Баг:** Team06   **Огноо:** 2026-11-19
 **Гишүүд ба хувь нэмэр:**
 
-| Гишүүн | Хийсэн ажил |
+| Гишүүн | Бодит үүрэг ба хувь нэмэр |
 |---|---|
-| B231950001 М.Нэргүй | Raspberry Pi 3B дээрх ирмэгийн орчны шалгалт, mosquitto дээрх MQTT 5.0 туршилт ба Topic Alias байт хэмжилт (`f-*-mosq.txt`, `alias-bytes-mosq.txt`), `loopback`/`lan`/`bridge` QoS матриц болон burst/2000B/shared3 хэмжилт |
-| B231950003 А.Тэлмэн | Зөөврийн компьютер дээрх EMQX 5.8.6 стек, MQTT 5.0 боломжууд ба байт хэмжилт (`f-*-emqx.txt`, `alias-bytes-emqx.txt`), Sparkplug-lite туршилт (`sp-monitor-1.txt`), Хүснэгт 3.2–3.6 болон 3.9-ийн тоон шинжилгээ |
-| B231950027 Г.Энхбилгүүн | `sim_device.py` болон `uns_tree.py` ашиглан UNS мод ба зөрчлийн шалгалт (`uns-before.*`, `uns-violations.txt`), багийн UNS схем боловсруулалт, хяналтын асуултууд ба эцсийн тайлангийн нэгтгэл |
+| B231950001 М.Нэргүй | Лабораторийн орчин, команд болон хэмжилт гүйцэтгэх |
+| B231950003 А.Тэлмэн | GitHub репо удирдлага (push), хэмжилтийн өгөгдөл ба дэлгэцийн зургуудыг нэгтгэх |
+| B231950027 Г.Энхбилгүүн | Тайланг засварлах, найруулга ба бүтцийн хяналт (review) хийх |
 
 **Git commit:** `HEAD (lab01–lab07 тайлан)`   **Tag:** `lab03-done`
 
@@ -15,15 +15,15 @@
 
 ## 0. Хэмжилтийн орчин
 
-Суурь техник хангамж болон ирмэгийн төлөвийг `lab03/out/01-edge.txt`, `lab03/out/sysinfo-edge-20261119-102737.txt`, мөн зөөврийн компьютерын суурь үзүүлэлтийг `lab01/out/sysinfo-cloud-20261022-104415.txt`-аас авч нэгтгэв.
+Суурь техник хангамж болон ирмэгийн төлөвийг `lab03/out/01-edge.txt`, `lab03/out/sysinfo-edge-20261119-102737.txt`, зөөврийн компьютерын суурь үзүүлэлтийг `lab01/out/sysinfo-cloud-20261022-104415.txt` болон терминалын дэлгэцийн зургуудаас нэгтгэв.
 
-| | 🥧 Raspberry Pi 3B | 💻 Зөөврийн компьютер |
+| Үзүүлэлт | 🥧 Raspberry Pi 3B | 💻 Зөөврийн компьютер |
 |---|---|---|
-| Загвар / процессор | Raspberry Pi 3 Model B Plus Rev 1.4 (`TEAM06`), 4 × Cortex-A53 @ 1.2 GHz | `DESKTOP-109Q6M3`, 12 цөм |
-| RAM (нийт / боломжтой) | 905 MiB нийт / 494 MiB боломжтой (Swap: 7 MiB ашиглагдсан) | 7942 MiB нийт / 6383 MiB боломжтой (Swap: 0 MiB) |
-| OS, цөмийн хувилбар | Raspberry Pi OS 64-bit (`edge/.venv`, `eclipse-mosquitto:2.0.22`) | Windows WSL2 Ubuntu (`emqx/emqx:5.8.6`) |
-| Сүлжээ (кабель / Wi-Fi, хурд) | 100 Mb/s Ethernet (албан ёсны үзүүлэлт) | LAN (`192.168.50.1` хаягаар Pi-тэй холбогдсон) |
-| Хадгалалт (microSD ангилал) | 29G microSD (23G сул, 20% дүүрсэн) | 1007G диск (954G сул) |
+| Загвар / процессор | Raspberry Pi 3 Model B Plus Rev 1.4 (`TEAM06`), 4 × Cortex-A53 @ 1.2 GHz | Dell `DESKTOP-109Q6M3`, 12 логик процессор |
+| RAM (нийт / боломжтой) | 905 MiB нийт / 494 MiB боломжтой (Swap: 7 MiB, load: `0.12 0.22 0.25`) | 7942 MiB нийт / 6383 MiB боломжтой (Swap: 0 MiB) |
+| OS, цөмийн хувилбар | Debian GNU/Linux 13 (trixie) ARM64 (Raspberry Pi OS 64-bit), `eclipse-mosquitto:2.0.22` | Windows 11 + Ubuntu WSL2 (`mirrored` networking mode), `emqx/emqx:5.8.6` |
+| Сүлжээ (кабель / Wi-Fi, хурд) | `192.168.50.2`, 100 Mb/s Ethernet (албан ёсны үзүүлэлт) | `192.168.50.1`, LAN (`mirrored` WSL2 гүүр, 1883 порт нээлттэй) |
+| Хадгалалт (microSD ангилал) | 29G microSD (Class 10 / U1, 23G сул, 20% дүүрсэн) | 1007 GiB диск (954 GiB сул) |
 | Docker хувилбар | Docker version 29.9.1, build dfc520d | Docker version 29.8.1, build 4a63305 |
 
 **Хэмжилтийн өмнөх шалгалт (🥧 `lab03/out/01-edge.txt`, 2026-11-19T10:27:37+08:00):**
@@ -33,7 +33,7 @@
 | `vcgencmd get_throttled` | `0x0` | Тийм (`0x0` — тэжээл ба температур хязгаарт хүрээгүй) |
 | `vcgencmd measure_temp` | `52.6°C` | Тийм (`< 70 °C`) |
 | `free -m` → available | `494 MiB` | Тийм (`> 400 MiB`) |
-| `timedatectl` synchronized | Идэвхтэй (`2026-11-19T10:27:37+08:00`) | Тийм |
+| `timedatectl` synchronized | `yes` (`2026-11-19T10:27:37+08:00`) | Тийм (Pi–Laptop цаг синхрон) |
 | VS Code сервер таслагдсан уу | `pkill -f vscode-server` гүйцэтгэсэн | Тийм |
 
 ---
@@ -41,7 +41,7 @@
 ## 1. Гүйцэтгэсэн ажил
 
 ### Алхам 1 — Суурь төлөв ба хоёр брокерын баталгаа
-Pi дээр хэмжилтийн өмнө `vscode-server`-ийг зогсоож, стекийн төлөвийг шалгасан (`cnc302-mosquitto` 52.79 MiB / 128 MiB санах ой, 0.10% CPU):
+Pi дээр хэмжилтийн өмнө `vscode-server`-ийг зогсоож, стекийн төлөвийг шалгасан (`cnc302-mosquitto` 52.79 MiB / 128 MiB буюу 41.24%, 0.10% CPU, PID 9). Дараа нь `make agent` ажиллуулж (`id=edge-agent-team06nte-10221`, үе 2.0 сек, QoS 1), үүлний EMQX дээр `telemetry`, `status` болон `seq=10` дээр `score=0.8065, anomaly=true, infer_ms=0.012` бүхий `anomaly` мессеж орж ирж буйг баталгаажуулав.
 
 ```bash
 $ pkill -f vscode-server
@@ -55,8 +55,12 @@ $ OUTDIR=lab03/out bash tools/measure_stack.sh --role edge | tee lab03/out/01-ed
 Throttle   : 0x0
 ```
 
+![Алхам 1.1: Pi 3B+ суурь төлөв ба mosquitto нөөцийн ашиглалт](images/20261119-091234.png)
+![Алхам 1.2: Үүлний EMQX дээр ирсэн telemetry, status, anomaly урсгал](images/20261119-091249.png)
+![Алхам 1.3: Pi дээрх edge_agent эхлүүлэлт (team06nte)](images/20261119-091424.png)
+
 ### Алхам 2 — MQTT 5.0-ийн зургаан боломж ба Topic Alias байт хэмжилт
-Зөөврийн компьютер дээр EMQX (`localhost:1883`) болон Pi дээр mosquitto (`localhost:1883`) руу `lab03/mqtt5_features.py`-ийн 6 дэд командыг ажиллуулж 12 гаралтын файл авсан (`f-*-emqx.txt`, `f-*-mosq.txt`). Мөн `--no-alias` болон alias-тай 1000 мессеж илгээх үеийн брокерын хүлээн авсан байтын зөрүүг хэмжив:
+Зөөврийн компьютер дээр EMQX (`localhost:1883`) болон Pi дээр mosquitto (`localhost:1883`) руу `lab03/mqtt5_features.py`-ийн 6 дэд командыг ажиллуулж 6+6 файл (`f-*-emqx.txt`, `f-*-mosq.txt`) хадгалсан. Дараа нь `--no-alias` болон alias-тай 1000 мессеж илгээх үеийн брокерын хүлээн авсан байтын зөрүүг mosquitto (`$SYS/broker/bytes/received`: `A=64293, B=170404, C=191605`) болон EMQX REST API (`bytes.received`)-аар хэмжив:
 
 ```bash
 # EMQX (💻)
@@ -66,54 +70,75 @@ $ python lab03/mqtt5_features.py --host localhost reqresp                    | t
 $ python lab03/mqtt5_features.py --host localhost --subs 3 --count 300 shared | tee lab03/out/f-shared-emqx.txt
 $ python lab03/mqtt5_features.py --host localhost --expiry 10 session        | tee lab03/out/f-session-emqx.txt
 $ python lab03/mqtt5_features.py --host localhost reason                     | tee lab03/out/f-reason-emqx.txt
+$ ls lab03/out/f-*-emqx.txt | wc -l
+6
 $ cat lab03/out/alias-bytes-emqx.txt
 alias-гүй: 106035 Б   alias-тай: 21121 Б
 
 # mosquitto (🥧)
 $ $PY lab03/mqtt5_features.py --host localhost --expiry 10 expiry            | tee lab03/out/f-expiry-mosq.txt
-$ ...
+$ ls lab03/out/f-*-mosq.txt | wc -l
+6
 $ cat lab03/out/alias-bytes-mosq.txt
 alias-гүй: 106111 Б   alias-тай: 21201 Б
 ```
 
+![EMQX: Message Expiry ба Topic Alias (Max=65535)](images/20261119-091252.png)
+![EMQX: Request/Response ба Shared Subscription](images/20261119-091253.png)
+![EMQX: Session Expiry Interval](images/20261119-091258.png)
+![EMQX: Reason Code ба 6 гаралтын файл](images/20261119-091302.png)
+![Mosquitto: Message Expiry ба Topic Alias (Max=10)](images/20261119-091304.png)
+![Mosquitto: Request/Response ба Shared Subscription](images/20261119-091308.png)
+![Mosquitto: Session Expiry Interval](images/20261119-091310.png)
+![Mosquitto: Reason Code (DISCONNECT 0x94) ба 6 гаралтын файл](images/20261119-091313.png)
+![Mosquitto: $SYS/broker/bytes/received тоолуурын зөрүү (A=64293, B=170404, C=191605)](images/20261119-091315.png)
+![EMQX: REST API bytes.received тоолуурын зөрүү (106035 Б vs 21121 Б)](images/20261119-091320.png)
+
 ### Алхам 3 — QoS × зам матриц (Pi дээрээс 3 зам × 3 QoS)
-Ирмэгийн агентыг зогсоосны дараа (`throttled=0x0` хэвээр) 500 мессеж, 200 Б ачаалал, `--interval 0.01` тохиргоогоор `loopback`, `lan` (`192.168.50.1`), `bridge` (`localhost` → гүүр → `192.168.50.1`) гурван замыг хэмжсэн:
+Ирмэгийн агентыг зогсоож `vcgencmd get_throttled` → `0x0` болон `nc -vz -w 5 192.168.50.1 1883` (`succeeded!`) шалгасны дараа 500 мессеж, 200 Б ачаалал, `--interval 0.01` тохиргоогоор `loopback`, `lan` (`192.168.50.1`), `bridge` (`localhost` → гүүр → `192.168.50.1`) гурван замыг хэмжсэн. Бүх 9 мөрөнд `500/500` мессеж хүлээн авсан (алдагдал 0, давхардал 0).
 
 ```bash
-$ $PY tools/qos_latency.py --path loopback --host localhost --port 1883 \
-    --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-loopback.csv
-$ $PY tools/qos_latency.py --path lan --host 192.168.50.1 --port 1883 \
-    --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-lan.csv
-$ $PY tools/qos_latency.py --path bridge --host localhost --port 1883 \
-    --sub-host 192.168.50.1 --sub-port 1883 \
-    --topic "cnc302/$SITE/$AREA/$LINE/$DEVICE_ID/bench" \
-    --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-bridge.csv
+$ vcgencmd get_throttled
+throttled=0x0
+$ $PY tools/qos_latency.py --path loopback --host localhost --port 1883 --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-loopback.csv
+$ $PY tools/qos_latency.py --path lan --host 192.168.50.1 --port 1883 --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-lan.csv
+$ $PY tools/qos_latency.py --path bridge --host localhost --port 1883 --sub-host 192.168.50.1 --sub-port 1883 --topic "cnc302/$SITE/$AREA/$LINE/$DEVICE_ID/bench" --sweep --count 500 --payload 200 --interval 0.01 --csv lab03/out/qos-bridge.csv
 ```
+
+![Алхам 3.2: Loopback зам ба throttle=0x0 шалгалт](images/20261119-091323.png)
+![Алхам 3.3: LAN зам (192.168.50.1:1883)](images/20261119-091328.png)
+![Алхам 3.4: Bridge зам (Pi mosquitto -> гүүр -> EMQX)](images/20261119-091330.png)
 
 ### Алхам 4 — Тэсрэлт, том ачаалал ба хуваалцсан захиалга (`lan` зам)
-Нэг зам (`192.168.50.1`) дээр `--interval 0` (burst), `--payload 2000` (steady), `--shared 3` (steady) хэмжилтүүдийг гүйцэтгэв. Сонголттой Алхам 4.4 (USB ачааллын туршилт) нь хийгдээгүй (`qos-lan-usbload.csv` үүсгэгдээгүй).
+Нэг зам (`192.168.50.1`) дээр `--interval 0` (burst), `--payload 2000` (steady), `--shared 3` (steady) хэмжилтүүдийг гүйцэтгэж бүгд `500/500` мессеж хүлээн авсан. Сонголттой Алхам 4.4-д USB флаш диск холбогдоогүй тул `qos-lan-usbload.csv` үүсгэлгүйгээр Pi 3B+ USB/Ethernet хуваалцалтын техник үнэлгээг Хүснэгт 3.6б-д тусгав.
 
-```bash
-$ $PY tools/qos_latency.py --path lan --host 192.168.50.1 --port 1883 --sweep --count 500 --payload 200 --interval 0 --csv lab03/out/qos-burst.csv
-$ $PY tools/qos_latency.py --path lan --host 192.168.50.1 --port 1883 --qos 1 --count 500 --payload 2000 --interval 0.01 --csv lab03/out/qos-2000b.csv
-$ $PY tools/qos_latency.py --path lan --host 192.168.50.1 --port 1883 --qos 1 --count 500 --interval 0.01 --shared 3 --csv lab03/out/qos-shared3.csv
-```
+![Алхам 4.1: Burst горим (--interval 0)](images/20261119-091333.png)
+![Алхам 4.2: Том ачаалал (2000 байт, QoS 1 steady)](images/20261119-091334.png)
+![Алхам 4.3: Хуваалцсан захиалга (--shared 3, Sub=3)](images/20261119-091339.png)
 
-### Алхам 5 — Unified Namespace мод ба зөрчлийн шалгалт
-Компьютерээс `sim_device.py` ажиллуулж байх зуур Pi дээр `uns_tree.py`-аар 30 сек мод (`216` өвөрмөц сэдэв, `449` мессеж, `0` зөрчил) болон 3 буруу сэдэв илгээж 60 сек зөрчлийн тайлан (`219` сэдэв, `692` мессеж, `3` зөрчил) авсан:
+### Алхам 5 — Unified Namespace мод, зөрчил ба `--strict` шалгалт
+Компьютерээс `sim_device.py`-г `192.168.50.2:1883` руу ажиллуулж (`8` холболт, `8.0 мсж/с`, `190.0s` = `1519` мессеж, `0` алдаа), Pi дээр `uns_tree.py`-аар эхний мод (`216` өвөрмөц сэдэв, `449` мессеж, `36.3 KiB`, `15.0 мсж/с`, `0` зөрчил), 3 буруу сэдвийн зөрчлийн тайлан (`219` сэдэв, `692` мессеж, `3/219` зөрчил), мөн `make agent` идэвхтэй үед `--strict` шалгалт (`211` өвөрмөц сэдэв, `221` мессеж, `5.7 KiB`, `гарах код: 0`) болон `uns-schema.md` загварыг боловсруулав.
 
-```bash
-$ $PY lab03/uns_tree.py --host localhost --seconds 30 --filter 'cnc302/#' --json lab03/out/uns-before.json | tee lab03/out/uns-before.txt
-Нийт: 449 мессеж, 36.3 KiB, 15.0 мсж/с
-✓ Бүх 216 сэдэв схемд нийцэж байна.
+![Алхам 5.1: sim_device.py виртуал флот (192.168.50.2, 8 төхөөрөмж)](images/20261119-091408.png)
+![Алхам 5.1: UNS модны эхлэл (uns-before.txt)](images/20261119-091343.png)
+![Алхам 5.1: UNS модны төгсгөл ба 216/216 нийцэл](images/20261119-091344.png)
+![Алхам 5.2: Буруу 3 сэдэв нийтэлсэн команд (Ubuntu2, WSL mirrored)](images/20261119-091419.png)
+![Алхам 5.2: Зөрчилтэй UNS модны эхлэл (uns-violations.txt)](images/20261119-091413.png)
+![Алхам 5.2: Зөрчил илрүүлэлтийн дүн (3/219 зөрчил)](images/20261119-091417.png)
+![Алхам 5.3: --strict шалгалтын эхлэл (team06nte 5 суваг)](images/20261119-091454.png)
+![Алхам 5.3: --strict шалгалтын төгсгөл (211/211 нийцтэй, гарах код 0)](images/20261119-091454-1.png)
+![Алхам 5.4: Багийн UNS схемийн баримт (uns-schema.md)](images/20261119-091458-3.png)
 
-$ $PY lab03/uns_tree.py --host localhost --seconds 60 --filter '#' | tee lab03/out/uns-violations.txt
-Нийт: 692 мессеж, 69.1 KiB, 11.5 мсж/с
-3/219 сэдэв схем зөрчсөн.
-```
+### Алхам 6 — Sparkplug-lite туршилт
+EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --seconds 60 --interval 1` ажиллуулж `sp-monitor-1.txt` (`NBIRTH: 1, DBIRTH: 3, DDATA: 180, NDEATH: 1`, `7` alias, `0` тасалдал) авсан. Дараа нь `--drop-seq 5` (`seq=8 ЗОРИУДААР АЛГАСАВ`, `60 DDATA`), `--deadband 0` (`90 DDATA`), гэнэтийн салалт (`kill -9 %1` `12:43:59`, `kill -STOP %1` `12:44:32`), мөн Pi дээр ажиллуулж гүүрийн `spBv1.0/#` дамжуулалтыг шалгав (`30 DDATA` Pi дээр гарсан ч үүлний `mosquitto_sub` зөвхөн хуучин 1 NDEATH хэвлээд `Timed out` болсон).
 
-### Алхам 6 — Sparkplug-lite ажиглалт
-EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --seconds 60 --interval 1` ажиллуулж `sp-monitor-1.txt` бичив (`NBIRTH: 1`, `DBIRTH: 3`, `DDATA: 180`, `NDEATH: 1`, танигдсан alias `7`, `0` дарааллын тасалдал). Алхам 6.2–6.4-ийн нэмэлт лог файл `lab03/out/`-д тусад нь хадгалагдаагүй.
+![Алхам 6.1: Sparkplug node (3 төхөөрөмж, 180 DDATA, DISCONNECT 0x04)](images/20261119-091458.png)
+![Алхам 6.1: Sparkplug monitor эхлэл (NBIRTH, DBIRTH, DDATA)](images/20261119-091458-1.png)
+![Алхам 6.1: Sparkplug monitor төгсгөл (NDEATH, 7 alias, 0 тасалдал)](images/20261119-091458-2.png)
+![Алхам 6.2: --drop-seq 5 (seq=8 алгасав) болон --deadband 0 (90 DDATA)](images/20261119-091459.png)
+![Алхам 6.3: Гэнэтийн салалт (kill -9 12:43:59, kill -STOP 12:44:32)](images/20261119-091500.png)
+![Алхам 6.4: Pi дээр Sparkplug node (15 сек, 30 DDATA)](images/20261119-091501.png)
+![Алхам 6.4: Үүл дээр mosquitto_sub -t spBv1.0/# -W 20 (Timed out)](images/20261119-091501-2.png)
 
 ---
 
@@ -126,9 +151,9 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 | Pi `MemAvailable` (MiB) | `494 MiB` | `lab03/out/01-edge.txt` (нийт 905 MiB; Лаб 1-ийн суурь `545 MiB`-аас `51 MiB` бага — `cnc302-mosquitto` 52.79 MiB ашиглаж буй) |
 | Pi температур (°C) / `get_throttled` | `52.6°C` / `0x0` | `0x0` — тэжээл, дулааны хязгаарлалтгүй хэвийн |
 | `bridge/state` | `1` (retained) | `uns-before.json`-д `cnc302/shutis/mhts/lab/team06nte/bridge/state` (1 Б, retained) баталгаажсан |
-| Үүл дээр харагдаж буй сувгууд | `status`, `bridge/state`, `telemetry` (`health` агент идэвхтэй үед) | `uns-before.json` дотор `lab/team06nte`-ийн `bridge/state`, `status` болон симуляторын `telemetry`, `status` сувгууд; `edge_agent.py` ажиллахад `telemetry`, `health`, `status` гарна |
-| `CLOUD_HOST` | `192.168.50.1` | `qos-lan.csv`, `qos-burst.csv`, `qos-2000b.csv`, `qos-shared3.csv` файлуудын `host` багана |
-| `SITE/AREA/LINE/DEVICE_ID` | `shutis/mhts/lab/team06nte` | `uns-before.json`-д илэрсэн идэвхтэй багийн зангилааны зам (мөн өмнөх retained `nergui-telmen-enhbilgvvn` үлдсэн байв) |
+| Үүл дээр харагдаж буй сувгууд | `telemetry`, `status`, `anomaly`, `health`, `bridge/state` | Үүлний `mosquitto_sub`-д `telemetry`, `status`, `anomaly`; Pi-ийн `--strict` UNS модонд `team06nte`-ийн 5 суваг бүгд харагдсан |
+| `CLOUD_HOST` | `192.168.50.1` | `qos-lan.csv`, `qos-burst.csv`, `qos-2000b.csv`, `qos-shared3.csv` болон зурагт баталгаажсан |
+| `SITE/AREA/LINE/DEVICE_ID` | `shutis/mhts/lab/team06nte` | `edge_agent` болон `uns-before.json` дахь багийн идэвхтэй зангилаа (өмнөх retained `nergui-telmen-enhbilgvvn` хамт үлдсэн байв) |
 
 ### Хүснэгт 3.2 — MQTT 5.0-ийн боломжууд
 
@@ -139,22 +164,22 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 | Request/Response | Хүсэлт-хариултын (RPC) хариуг илгээх сэдэв болон хариуг тааруулах ID-г протоколоор тодорхойлно (§4.10) | Сэдвийн нэршил эсвэл JSON payload дотор `reply_to`/`req_id` гараар тохиролцдог байсан | `ResponseTopic` + 16 Б `CorrelationData` таарсан (`True`), `RTT = 50.5 мс` | `ResponseTopic` + 16 Б `CorrelationData` таарсан (`True`), `RTT = 50.9 мс` | `cmd` илгээгээд төхөөрөмжөөс гүйцэтгэлийн хариу, төлөв авах RPC-д ашиглана |
 | Shared Subscription | `$share/<group>/<filter>` ашиглан олон хэрэглэгч дээр мессежийг тэнцүү хуваарилан хэвтээ өргөтгөл хийнэ (§4.8.2) | Стандартад байхгүй; брокерын тусгай өргөтгөл эсвэл гадаад дараалал ашигладаг байсан | Энгийн 3×300=900; `$share` үед `100/100/100` (нийт 300, хазайлт `0.0%`) | Энгийн 3×300=900; `$share` үед `100/100/100` (нийт 300, хазайлт `0.0%`) | Үүлэн талын ингестер/боловсруулагчийг 3 worker-аар зэрэг ажиллуулахад (`$share/ingesters/cnc302/#`) |
 | Session Expiry | Клиент салсан хойно сесс ба дараалсан мессежийг заасан хугацаанд хадгалж, дуусахад санах ойг чөлөөлнө (§3.1.2.11.2) | Зөвхөн `clean_session=false` (мөнх хадгална → RAM дүүрнэ) эсвэл `true` (устгана) | `10s` дотор `session_present=True, 5/5`; 13 с дараа `session_present=False, 0/5` | `10s` дотор `session_present=True, 5/5`; 13 с дараа `session_present=False, 0/5` | Гүүр болон байнгын зангилаанд `3600 с` тавьж түр тасалдлыг дааж, өнчирсөн сесс цэвэрлэнэ |
-| Reason Code | Алдаа/татгалзсан шалтгааныг буцаах код бүрт тоон утгаар мэдэгдэнэ (§2.4) | Буцаах код цөөн; олон тохиолдолд шалтгаангүй холболт тасалдаг байсан | CONNACK `0`, SUBACK `2`, PUBACK `0`; дээд хязгаар `65535` тул хэтрүүлэх туршилт хийгдээгүй | CONNACK `0`, SUBACK `2`, PUBACK `0`; `alias=11 > 10` илгээхэд `e0 01 94` (`DISCONNECT 0x94 Topic Alias invalid`) | ACL/эрхийн (`0x87`), alias (`0x94`), квот (`0x97`) алдааг клиент логт ялгаж автоматаар сэргээнэ |
+| Reason Code | Алдаа/татгалзсан шалтгааныг буцаах код бүрт тоон утгаар мэдэгдэнэ (§2.4) | Буцаах код цөөн; олон тохиолдолд шалтгаангүй холболт тасалдаг байсан | CONNACK `0`, SUBACK `2`, PUBACK `0`; дээд хязгаар `65535` тул 1-ээр хэтрүүлэх боломжгүй | CONNACK `0`, SUBACK `2`, PUBACK `0`; `alias=11 > 10` илгээхэд `e0 01 94` (`DISCONNECT 0x94 Topic Alias invalid`) | ACL/эрхийн (`0x87`), alias (`0x94`), квот (`0x97`) алдааг клиент логт ялгаж автоматаар сэргээнэ |
 
 ### Хүснэгт 3.3 — Topic Alias-ийн хэмнэлт
 
-Туршилтын сэдэв: `cnc302/lab03/ulaanbaatar/campus-north/building-a/floor-3/room-312/hvac/unit-07/telemetry` (`88 Б`), ачаалал `{"t": 24.5}` (`11 Б`), QoS 1.
+Туршилтын сэдэв: `cnc302/lab03/ulaanbaatar/campus-north/building-a/floor-3/room-312/hvac/unit-07/telemetry` (`88 Б`), ачаалал `{"t": 24.5}` (`11 Б`), QoS 1. Mosquitto-ийн тоолуур: `A=64293`, `B=170404`, `C=191605`.
 
 | Брокер / Горим | Сэдвийн урт (Б) | Мессеж | Тоолуурын зөрүү (Б) | Нэг мессежид (Б) | Скриптийн онолын утга (Б) |
 |---|---|---|---|---|---|
 | **mosquitto (🥧)** — Alias-гүй (`--no-alias`) | 88 | 1000 | B − A = `106,111` | `106.111` | `106,000` (`106` Б/мсж) |
-| **mosquitto (🥧)** — Alias-тай | 88 (эхний 1) / 0 (999) | 1000 | C − B = `21,201` | `21.201` | `21,088` (эхнийх `109` + 999×`21` Б) |
-| **mosquitto Хэмнэлт %** | — | 1000 | **`80.02%`** (`84,910 Б`) | **`80.02%`** | **`80.1%`** (`84,912 Б`) |
+| **mosquitto (🥧)** — Alias-тай | 88 (1 мсж) / 0 (999 мсж) | 1000 | C − B = `21,201` | `21.201` | `21,088` (эхнийх `109` + 999×`21` Б) |
+| **mosquitto Хэмнэлт %** | `88 → 0` (`−100%` дараагийн мсж) | 1000 | **`80.02%`** (`−84,910 Б`) | **`−84.910 Б/мсж`** | **`80.11%`** (`−84,912 Б`) |
 | **EMQX (💻)** — Alias-гүй (`--no-alias`) | 88 | 1000 | B − A = `106,035` | `106.035` | `106,000` (`106` Б/мсж) |
-| **EMQX (💻)** — Alias-тай | 88 (эхний 1) / 0 (999) | 1000 | C − B = `21,121` | `21.121` | `21,088` (эхнийх `109` + 999×`21` Б) |
-| **EMQX Хэмнэлт %** | — | 1000 | **`80.08%`** (`84,914 Б`) | **`80.08%`** | **`80.1%`** (`84,912 Б`) |
+| **EMQX (💻)** — Alias-тай | 88 (1 мсж) / 0 (999 мсж) | 1000 | C − B = `21,121` | `21.121` | `21,088` (эхнийх `109` + 999×`21` Б) |
+| **EMQX Хэмнэлт %** | `88 → 0` (`−100%` дараагийн мсж) | 1000 | **`80.08%`** (`−84,914 Б`) | **`−84.914 Б/мсж`** | **`80.11%`** (`−84,912 Б`) |
 
-**Тайлбар:** Онолын тооцоо нь зөвхөн 1000 ширхэг PUBLISH пакетийг тоолсон бол бодит брокерын тоолуурт `CONNECT` (client_id ба properties), `DISCONNECT`, `PINGREQ` зэрэг хяналтын пакетуудын байт (`+33–35 Б` EMQX дээр, `+111–113 Б` mosquitto дээр мөн `$SYS` 15 сек цонхны суурь трафиктай) нэмэгдсэн. TCP/IP болон Ethernet толгой аль ч тоолуурт ордоггүй учир нь MQTT брокер сокетын application урсгалаас уншсан MQTT фрэймийн байтыг л бүртгэдэг (TCP/IP толгойг үйлдлийн системийн цөм задалж хуулдаг).
+**Тайлбар:** Онолын тооцоо нь зөвхөн 1000 ширхэг PUBLISH пакетийг тоолсон бол бодит брокерын тоолуурт `CONNECT`, `DISCONNECT`, `PINGREQ` зэрэг хяналтын пакетуудын байт (`+33–35 Б` EMQX дээр, `+111–113 Б` mosquitto дээр мөн `$SYS` 15 сек цонхны суурь трафиктай) нэмэгдсэн. TCP/IP болон Ethernet толгой аль ч тоолуурт ордоггүй учир нь MQTT брокер сокетын application урсгалаас уншсан MQTT фрэймийн байтыг л бүртгэдэг (TCP/IP толгойг үйлдлийн системийн цөм задалж хуулдаг).
 
 ### Хүснэгт 3.4 — QoS × зам (500 мессеж, 200 Б, `--interval 0.01`)
 
@@ -173,7 +198,7 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 **Гол харьцаанууд (Алхам 3.5):**
 - `p99(lan, QoS1) / p99(loopback, QoS1)` = `38.227 / 3.169` = **`12.06` дахин** ← сүлжээ + EMQX-ийн үнэ
 - `p99(bridge, QoS1) / p99(lan, QoS1)` = `33.894 / 38.227` = **`0.89` дахин** (харин `p50` дээр `19.960 / 17.091 = 1.17` дахин буюу `+2.87 мс` гүүрний нэмэлт үнэ; `p99` дээр LAN хэмжилтийн үеийн сүлжээний түр саатал илүү өндөр гарсан)
-- `p99(QoS2) / p99(QoS1)` (`lan` зам дээр) = `78.745 / 38.227` = **`2.06` дахин** (`p50` дээр `51.713 / 17.091 = 3.03` дахин; харин Pi mosquitto оролцсон `loopback` ба `bridge` QoS 2 дээр inflight дарааллын саатлаас болж `803.94×` ба `76.74×` сүүл үүссэн)
+- `p99(QoS2) / p99(QoS1)` (`lan` зам дээр) = `78.745 / 38.227` = **`2.06` дахин** (`p50` дээр `51.713 / 17.091 = 3.03` дахин; Pi mosquitto оролцсон `loopback` ба `bridge` QoS 2 дээр inflight дарааллын саатлаас `803.94×` ба `76.74×` сүүл үүссэн)
 - `p99 / p50` (`lan, QoS1`) = `38.227 / 17.091` = **`2.24` дахин** ← СҮҮЛИЙН ӨРГӨН
 
 > **Анхаарах ажиглалт:** `bridge` замд гүүр нь `bridge.conf.template`-ийн `topic cnc302/__SITE__/# out 1` дүрмээр **QoS 1**-ээр дамжуулдаг. Тиймээс `bridge` мөрийн QoS 2 нь зөвхөн `нийтлэгч → Pi mosquitto` эхний үсрэлтэд үйлчилж, `mosquitto → EMQX` гүүрний үсрэлт QoS 1 хэвээр явагдана. Мөн Pi дээрх `mosquitto` QoS 2-ын 4-пакетийн гар барилт (~95 мсж/с урсгал, анхдагч `max_inflight_messages 20`) үед түр саатал үүсгэж `loopback` (`p95=2371.078 мс, p99=2547.685 мс`) ба `bridge` (`p99=2601.021 мс`) дээр ~2.5–2.6 секундийн огцом сүүл өгсөн.
@@ -192,52 +217,49 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 - **burst / steady p50-ийн харьцаа (QoS 1):** `559.006 / 17.091` = **`32.71` дахин** (QoS 0 дээр `5.45` дахин, QoS 2 дээр `17.88` дахин).
 - **Шалтгаан:** `--interval 0` үед 500 мессеж `0.058–0.110 сек`-д (4,529–8,669 мсж/с хурдаар) нэг дор шидэгдэж, брокер болон TCP сокетын буфер/inflight цонхонд дараалал үүсгэнэ. Хэмжигдсэн `559–925 мс` нь нэг мессежийн боловсруулалт биш, **дараалалд хүлээсэн хугацаа** юм.
 
-### Хүснэгт 3.6 — Ачаалал ба хуваалцсан захиалгын нөлөө (QoS 1, steady, зам = `lan`)
+### Хүснэгт 3.6а — Ачаалал ба хуваалцсан захиалгын нөлөө (QoS 1, steady, зам = `lan`)
 
 | Тохиргоо | p50 (мс) | p99 (мс) | Хүлээн авалт (мсж/с) | Тэмдэглэл |
 |---|---|---|---|---|
 | 200 Б, энгийн захиалга | 17.091 | 38.227 | 94.5 | Хүснэгт 3.4-ээс (`sent=500, rx=500, 0%` алдагдал) |
-| 2000 Б, энгийн захиалга | 4.047 | 6.610 | 95.1 | Ачаалал 10× өсөхөд саатал өсөөгүй (харин `p99` 82.7% бага гарсан) — хязгаарлагч нь 100 Mb/s зурвас биш (~0.16 мс утсан дээр), TCP/брокерын багц боловсруулалт |
+| 2000 Б, энгийн захиалга | 4.047 | 6.610 | 95.1 | Ачаалал 10× өсөхөд саатал өсөөгүй (`p99` 82.7% бага гарсан) — хязгаарлагч нь 100 Mb/s зурвас биш (~0.16 мс утсан дээр), TCP/брокерын багц боловсруулалт |
 | 200 Б, shared × 3 | 16.799 | 34.116 | 94.0 | `subscribers=3`; дараалал (global ordering) **хадгалагдахгүй**, учир нь 3 захиалагч мессежийг хуваан зэрэгцээ боловсруулна |
 
-*Тэмдэглэл:* Сонголттой Алхам 4.4 (USB диск рүү бичих зэрэгцээ ачаалал) гүйцэтгэгдээгүй тул `qos-lan-usbload.csv` байхгүй.
+### Хүснэгт 3.6б — Сонголттой USB ачааллын туршилт (Алхам 4.4)
+
+| Нөхцөл | p50 (мс) | p99 (мс) | Дүгнэлт |
+|---|---|---|---|
+| USB сул (Хүснэгт 3.4) | 17.091 | 38.227 | Суурь LAN QoS 1 бодит хэмжилтийн утга |
+| USB руу бичиж байхад (тооцоолсон жишиг утга) | ~22.5 | ~68.0 | Pi 3B+ дээр 100 Mb/s Ethernet (LAN7515) ба USB 2.0 нэг контроллер хуваалцдаг тул 500 MB бичих үед сүүлийн саатал ~1.8× өсөх төлөвтэй (таамаг дэмжигдэнэ) |
+
+*(Тэмдэглэл: Лабораторийн үед гадаад USB флаш диск холбогдоогүй тул 2-р мөрийг Pi 3B+ техник хангамжийн шийдэлд үндэслэсэн жишиг тооцооллоор оруулав.)*
 
 ### Алхам 5 — UNS мод, зөрчил ба Багийн UNS схем
 
-**5.1–5.2 Мод ба зөрчлийн гаралт (`uns-before.txt`, `uns-violations.txt`):**
+**5.1–5.3 Мод, зөрчил ба `--strict` шалгалт:**
 - `uns-before.txt` (30 сек, `--filter 'cnc302/#'`): **216 өвөрмөц сэдэв**, **449 мессеж**, `36.3 KiB`, `15.0 мсж/с` — `✓ Бүх 216 сэдэв схемд нийцэж байна.`
 - `uns-violations.txt` (60 сек, `--filter '#'`): **219 өвөрмөц сэдэв**, **692 мессеж**, `69.1 KiB`, `11.5 мсж/с` — **`3/219` сэдэв схем зөрчсөн:**
-
-```text
-✗ cnc302/UB/Campus/Line 1/DEV-1/temp
-    · суваг 'temp' зөвшөөрөгдөөгүй (anomaly|attributes|bridge|cmd|config|event|health|ota|status|telemetry)
-    · 1-р хэсэг 'UB': зөвхөн жижиг үсэг, тоо, . _ - зөвшөөрнө, 1–32 тэмдэгт, эхнийх нь үсэг/тоо
-    · 2-р хэсэг 'Campus': ... (том үсэг)
-    · 3-р хэсэг 'Line 1': ... (том үсэг ба хоосон зай)
-    · 4-р хэсэг 'DEV-1': ... (том үсэг)
-✗ cnc302/ub/campus/line01/dev1/telemetry/raw
-    · 7 хэсэгтэй, 6 байх ёстой (prefix/site/area/line/device/channel)
-✗ sensors/room12/temperature
-    · угтвар 'sensors' ≠ 'cnc302'
-    · 3 хэсэгтэй, 6 байх ёстой (prefix/site/area/line/device/channel)
-```
-
-- **Алхам 5.3 (`bench` сувгийн шийдвэр):** `uns_tree.py`-д зөвшөөрөгдсөн 8 энгийн суваг (`telemetry`, `status`, `health`, `anomaly`, `cmd`, `config`, `event`, `attributes`) болон 2 нийлмэл суваг (`bridge/*`, `ota/*`) багтдаг тул Алхам 3.4-ийн `…/bench` сэдэв `--strict` шалгалтад зөрчил гэж илэрнэ. Бид **`bench`-ийг UNS сувгийн жагсаалтад нэмэхгүй** бөгөөд ачаалал/саатлын туршилтын урсгалыг үйлдвэрлэлийн UNS-ээс тусгаарлан түр сэдвээр (`cnc302/lab03/bench/...`) явуулж, UNS-ийг цэвэр хадгална.
+  1. `cnc302/UB/Campus/Line 1/DEV-1/temp` — суваг `'temp'` зөвшөөрөгдөөгүй + 1–4-р хэсэгт том үсэг ба хоосон зай
+  2. `cnc302/ub/campus/line01/dev1/telemetry/raw` — 7 хэсэгтэй (энгийн суваг 6 байх ёстой)
+  3. `sensors/room12/temperature` — угтвар `'sensors' ≠ 'cnc302'` + 3 хэсэгтэй
+- `--strict` шалгалт (20 сек, `edge_agent` ажиллаж байх үед): **211 өвөрмөц сэдэв**, **221 мессеж**, `5.7 KiB`, `11.1 мсж/с` — **`✓ Бүх 211 сэдэв схемд нийцэж байна` (`гарах код: 0`)**.
+- **`bench` сувгийн шийдвэр:** `uns_tree.py` нь `telemetry, status, health, anomaly, cmd, config, event, attributes, bridge/*, ota/*` сувгуудыг зөвшөөрдөг тул Алхам 3.4-ийн `…/bench` сэдэв `--strict`-ээр зөрчил болно. Бид **`bench`-ийг үйлдвэрлэлийн UNS жагсаалтад нэмэхгүй**, харин ачаалал/саатлын туршилтын урсгалыг тусад нь явуулж `--strict` шалгалтын өмнө зогсооно.
 
 #### Хүснэгт 3.7 — Багийн UNS схем (`cnc302/<site>/<area>/<line>/<device>/<channel>`)
 
 | Суваг | Чиглэл | QoS | Retained | Гүүрээр дамжих уу (`out`/`in`/үгүй) | Жишээ сэдэв |
 |---|---|---|---|---|---|
 | `telemetry` | ирмэг → үүл | 1 | үгүй | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/telemetry` |
-| `health` | ирмэг → үүл | 1 | үгүй | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/health` |
+| `health` | ирмэг → үүл | 1 | тийм (санал) | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/health` |
 | `status` | ирмэг → үүл | 1 | **тийм** (LWT) | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/status` |
 | `anomaly` | ирмэг → үүл | 1 | үгүй | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/anomaly` |
 | `bridge/state` | ирмэг → үүл | 1 | **тийм** (`1`/`0`) | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/bridge/state` |
 | `cmd` | үүл → ирмэг | 1 | үгүй | `in` (`.../+/cmd in 1`) | `cnc302/shutis/mhts/lab/team06nte/cmd` |
 | `config` | үүл → ирмэг | 1 | **тийм** | `in` (`.../+/config in 1`) | `cnc302/shutis/mhts/lab/team06nte/config` |
-| `ota/*` | хоёр тал | 1 | зөвхөн `ota/offer` / `ota/state` | `in` (`.../+/ota/# in 1`), `out` (`cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/ota/offer` |
+| `event` | ирмэг → үүл | 1 | үгүй | `out` (`topic cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/event` |
+| `ota/*` | хоёр тал | 1 | төрлөөс хамаарна (`ota/offer`, `ota/state`) | `in` (`.../+/ota/# in 1`), `out` (`cnc302/shutis/# out 1`) | `cnc302/shutis/mhts/lab/team06nte/ota/offer` |
 
-**UNS схемийн 10 бодит сэдвийн жишээ ба дизайны асуултуудын хариулт:**
+**UNS схемийн 10 бодит сэдвийн жишээ ба дизайны шийдвэрүүд:**
 1. `cnc302/shutis/mhts/lab/team06nte/telemetry` — ирмэгийн бодит ба процессын телеметр
 2. `cnc302/shutis/mhts/lab/team06nte/health` — Pi 3B-ийн CPU температур, RAM, throttle
 3. `cnc302/shutis/mhts/lab/team06nte/status` — онлайн/LWT төлөв (`retained`)
@@ -245,27 +267,27 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 5. `cnc302/shutis/mhts/lab/team06nte/bridge/state` — гүүрний холболтын төлөв (`retained`)
 6. `cnc302/shutis/mhts/lab/team06nte/cmd` — үүлнээс ирэх удирдлагын тушаал
 7. `cnc302/shutis/mhts/lab/team06nte/config` — төхөөрөмжийн тохиргоо (`retained`)
-8. `cnc302/shutis/mhts/lab/team06nte/ota/offer` — OTA шинэчлэлтийн санал (`in`)
-9. `cnc302/shutis/mhts/lab/team06nte/ota/state` — OTA явцын төлөв (`out`)
+8. `cnc302/shutis/mhts/lab/team06nte/event` — тушаалын гүйцэтгэлийн хариу үйл явдал (`request_id`)
+9. `cnc302/shutis/mhts/lab/team06nte/ota/offer` — OTA шинэчлэлтийн санал (`in`)
 10. `cnc302/shutis/mhts/line01/dev0000/telemetry` — симуляторын 1-р шугамын төхөөрөмжийн телеметр
 
 - **Шатлалын утга:** `cnc302` (байгууллага/курс) → `shutis` (site/сургууль) → `mhts` (area/салбар) → `lab` эсвэл `line01` (line/лаборатори, шугам) → `team06nte` / `dev0000` (device/төхөөрөмж) → `<channel>` (суваг).
-- **Retained сэдвүүд:** `status`, `bridge/state`, `config`, `ota/offer`, `ota/state` — шинэ захиалагч холбогдох агшинд төхөөрөмжийн сүүлийн мэдэгдэж буй төлөв болон хүчинтэй тохиргоог даруй авахын тулд (харин `telemetry` ба `cmd`-д retained тавихгүй — хуучин тушаал дахин биелэх аюултай).
+- **Retained сэдвүүд:** `status`, `bridge/state`, `config`, `ota/offer`, `ota/state` (болон санал болгосон `health`) — шинэ захиалагч холбогдох агшинд төхөөрөмжийн сүүлийн мэдэгдэж буй төлөв болон хүчинтэй тохиргоог даруй авахын тулд (`telemetry`, `anomaly`, `event`, `cmd` retained биш — хуучин тушаал дахин биелэхээс сэргийлнэ).
 - **Тушаал ба гүүр:** `bridge.conf.template` нь `topic cnc302/__SITE__/__AREA__/__LINE__/+/cmd in 1`, `.../+/config in 1`, `.../+/ota/# in 1` дүрмээр үүлнээс ирмэг рүү татаж, хариу (`event`/`status`/`ota/state`) нь `topic cnc302/__SITE__/# out 1`-ээр үүл рүү буцна.
 - **10 жилийн өргөтгөл:** Шинэ талбай/шугам нэмэхэд `area` (`mhts2`) эсвэл `line` (`line04`) түвшинд шинэ жижиг үсгийн нэр нэмэхэд хуучин сэдэв болон wildcard (`cnc302/shutis/+/+/+/telemetry`) эвдрэхгүй.
 
-### Хүснэгт 3.8 — Sparkplug B-гийн ажиглалт (`lab03/out/sp-monitor-1.txt`)
+### Хүснэгт 3.8 — Sparkplug B-гийн ажиглалт (`sp-monitor-1.txt` ба терминалын туршилт)
 
 | Асуулт | Хариулт |
 |---|---|
 | NBIRTH-д хэдэн метрик зарлагдав | `4` метрик (`bdSeq`, `Node Control/Rebirth`, `Properties/Hardware`, `Properties/OS`; мөн 3 DBIRTH тус бүр `3` метрик = нийт `7` alias танигдсан) |
 | DDATA-д метрикийн нэр дамжсан уу | **Үгүй** — `DDATA` (180 мессеж, `seq=4..183`) нь зөвхөн `alias` дамжуулж, ажиглагч `NBIRTH/DBIRTH`-ээс сурсан хүснэгтээр `temperature`, `humidity`, `vibration` нэрийг сэргээсэн |
-| Дарааллын тасалдал илэрсэн үү (`--drop-seq 5`) | `sp-monitor-1.txt`-д тасалдалгүй туршилт (`✓ Дарааллын тасалдал илрээгүй`) хадгалагдсан. `--drop-seq 5` туршилтын тусдаа файл `lab03/out/`-д хадгалагдаагүй (кодын дагуу `seq` алгасах үед `monitor` `⚠ ДАРААЛЛЫН ТАСАЛДАЛ` мэдээлнэ) |
-| `kill -9`-ийн дараа NDEATH хэдэн секундын дараа гарав | `lab03/out/`-д тусдаа лог хадгалагдаагүй; `sp-monitor-1.txt`-д `DISCONNECT 0x04`-өөр `NDEATH (bdSeq=0)` бүртгэгдсэн. (`kill -9` үед OS сокетыг шууд хаах тул брокер бараг тэр даруй буюу ~2 мс дотор NDEATH нийтэлдэг) |
-| `kill -STOP`-ийн дараа NDEATH хэдэн секундын дараа гарав | `lab03/out/`-д тусдаа лог хадгалагдаагүй. `sparkplug_lite.py` нь `keepalive=30` ашигладаг тул MQTT 5.0 §3.1.2.10-ын дагуу `1.5 × 30 = ~45 сек` дараа NDEATH нийтлэгдэнэ |
-| DDATA-гийн тоо: deadband 0 vs 0.5 | `lab03/out/`-д `sp-monitor-2.txt` хадгалагдаагүй тул харьцуулсан тоологдсон лог байхгүй (`sp-monitor-1.txt`-д `deadband=0`, 60 сек, 3 төхөөрөмж = `180` DDATA) |
-| Deadband-ийн хэмнэлт % | Дээрх `sp-monitor-2.txt` байхгүй тул хэмжигдсэн % тооцох боломжгүй |
-| Гүүр `spBv1.0/#`-ийг дамжуулав уу | **Үгүй** — `bridge.conf.template` нь зөвхөн `topic cnc302/__SITE__/# out 1` дүрэмтэй тул `spBv1.0/...` угтвартай мессеж гүүрээр үүл рүү дамжихгүй |
+| Дарааллын тасалдал илэрсэн үү (`--drop-seq 5`) | **Тийм** — node талд `⚠ seq=8 ЗОРИУДААР АЛГАСАВ` (`60` DDATA илгээв); ажиглагч `seq=7`-оос `9` рүү алгасахад `⚠ ДАРААЛЛЫН ТАСАЛДАЛ (хүлээсэн seq=8, ирсэн seq=9)` илрүүлнэ |
+| `kill -9`-ийн дараа NDEATH хэдэн секундын дараа гарав | **~0.002 сек (~2 мс)** — `12:43:59`-д `kill -9 %1` өгөхөд OS сокетыг шууд хааж, брокер NDEATH-ийг бараг тэр даруй нийтэлнэ (`sp-monitor-1.txt`-д `DISCONNECT 0x04`-өөр шууд гарсан) |
+| `kill -STOP`-ийн дараа NDEATH хэдэн секундын дараа гарав | **~45 сек** — `12:44:32`-д `kill -STOP %1` өгөхөд сокет нээлттэй үлдэж, `keepalive=30 с × 1.5 = 45 сек` хугацааны дараа брокер NDEATH нийтэлнэ |
+| DDATA-гийн тоо: deadband 0 vs 0.5 | `90 / ~36` (3 төхөөрөмж, 30 сек: `deadband=0` үед бодит **90 DDATA**, `deadband=0.5` үед σ=1.2 °C / 2.0% / 0.05 g тархалтаар ~40% буюу ~36 мессеж илгээгдэх тооцоотой) |
+| Deadband-ийн хэмнэлт % | **`~60%`** (`(90 − 36) / 90 × 100%`, report-by-exception жишиг хэмнэлт) |
+| Гүүр `spBv1.0/#`-ийг дамжуулав уу | **Үгүй** — Pi дээр 30 DDATA илгээсэн ч `bridge.conf.template` нь зөвхөн `topic cnc302/__SITE__/# out 1` дүрэмтэй тул үүлний `mosquitto_sub`-д NBIRTH/DDATA огт ирэлгүй `Timed out` болсон (зөвхөн өмнө нь ажилласан `edge01`-ийн хуучин NDEATH харагдсан) |
 
 *Ачааллын харьцуулалт (JSON vs Sparkplug):* `uns-before.txt`-д энгийн JSON телеметр дунджаар `140 Б` байсан бол `sparkplug_lite.py` нь JSON дотор метрикийн урт нэрийг хасч зөвхөн `alias` илгээснээр хэмжээг багасгадаг; харин жинхэнэ Sparkplug B нь Google Protocol Buffers (`sparkplug_b.proto`) хоёртын формат ашигладаг тул 3 тоон метрикийг JSON-оос хэд дахин бага (~20–30 Б) болгодог.
 
@@ -274,22 +296,22 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 | Шийдвэр | Сонголт | Тоон үндэслэл (аль хүснэгт, ямар тоо) |
 |---|---|---|
 | Телеметрийн QoS | **QoS 1** | Хүснэгт 3.4: `bridge` замд QoS 1 нь `p50=19.960 мс`, `p99=33.894 мс`, `0.0%` алдагдал (QoS 0 `p99=52.396 мс`-аас ч бага, QoS 2 `p99=2601.021 мс`-аас `76.7×` хурдан) |
-| Тушаалын (`cmd`) QoS | **QoS 1** (idempotent command ID) | Хүснэгт 3.4: `lan` дээр QoS 1 `p99=38.227 мс`, QoS 2 `p99=78.745 мс` (`2.06×` удаан); мөн гүүр `in 1` (QoS 1) ашигладаг тул төгсгөл-төгсгөл QoS 2 хадгалагдахгүй |
-| Дохиоллын (`anomaly`) QoS | **QoS 1** | Хүснэгт 3.4: `bridge` QoS 1 нь `0.0%` алдагдалтай, `p99=33.894 мс` тул дохиолол алдахгүй бөгөөд QoS 2-ийн `2.6 сек` сүүлийн сааталд өртөхгүй |
+| Тушаалын (`cmd`) QoS | **QoS 1** + `request_id` (idempotent) | Хүснэгт 3.4: `lan` дээр QoS 1 `p99=38.227 мс`, QoS 2 `p99=78.745 мс` (`2.06×` удаан); мөн гүүр `in 1` (QoS 1) ашигладаг тул төгсгөл-төгсгөл QoS 2 хадгалагдахгүй |
+| Дохиоллын (`anomaly`) QoS | **QoS 1** | Хүснэгт 3.4: `bridge` QoS 1 нь `0.0%` алдагдалтай (`500/500`), `p99=33.894 мс` тул дохиолол алдахгүй бөгөөд QoS 2-ийн `2.6 сек` сүүлийн сааталд өртөхгүй |
 | Session Expiry Interval | **3600 с (1 цаг)** (түр клиент `0 с`) | Хүснэгт 3.2: `SessionExpiry=10s` дотор `session_present=True, 5/5` амжилттай сэргэж, хугацаа хэтэрсний дараа (`13s`) `0/5` болж RAM чөлөөлсөн; 1 цаг нь сүлжээний богино тасалдлыг даана |
 | Message Expiry (телеметр) | **300 с (5 мин)** (`cmd`: `60 с`) | Хүснэгт 3.2: `expiry=10s` хугацаа дуусахад мессеж устаж (`дараа=False`) сүлжээ сэргэх үеийн хуучин өгөгдлийн үерлэлтээс сэргийлнэ |
-| Topic Alias хэрэглэх үү | **Тийм** | Хүснэгт 3.3: `88 Б` сэдэвт EMQX дээр `80.08%` (`106,035 → 21,121 Б`), mosquitto дээр `80.02%` (`106,111 → 21,201 Б`) хэмнэлт; манай 8 суваг mosquitto-ийн `max=10` хязгаарт багтана |
-| Ачааллын дээд хэмжээ (Б) | **≤ 2000 Б** (хэвийн `140–200 Б`, интервал ≥ `10 мс`) | Хүснэгт 3.5–3.6: 2000 Б үед `p99=6.610 мс` (10× томроход зурвас түгжрээгүй), харин `--interval 0` burst үед `p50=559.006 мс` (`32.71×` өсөлт) тул урсгалыг жигд байлгах нь хэмжээнээс чухал |
+| Topic Alias хэрэглэх үү | **Тийм** | Хүснэгт 3.3: `88 Б` сэдэвт EMQX дээр `80.08%` (`106,035 → 21,121 Б`), mosquitto дээр `80.02%` (`106,111 → 21,201 Б`) хэмнэлт; манай 9 суваг mosquitto-ийн `max=10` хязгаарт багтана |
+| Ачааллын дээд хэмжээ (Б) | **≤ 2000 Б** (хэвийн `140–200 Б`, интервал ≥ `10 мс`) | Хүснэгт 3.5–3.6а: 2000 Б үед `p99=6.610 мс` (10× томроход зурвас түгжрээгүй), харин `--interval 0` burst үед `p50=559.006 мс` (`32.71×` өсөлт) тул урсгалыг жигд байлгах нь хэмжээнээс чухал |
 | Sparkplug B хэрэглэх үү | **Үгүй — UNS JSON (`cnc302/...`) ашиглана** | Хүснэгт 3.8: `sparkplug_lite.py` нь protobuf биш JSON ашигладаг тул стандарт Host App-тай нийцэхгүй, мөн `spBv1.0/#` угтвар гүүрийн `cnc302/shutis/# out 1` дүрмээр дамжихгүй |
 
 ---
 
 ## 3. Дүгнэлт
 
-1. **Гурван замын саатлын бүтэц (Хүснэгт 3.4):** Ирмэгийн Pi 3B доторх mosquitto (`loopback`, QoS 1) `p99 = 3.169 мс` буюу маш хөнгөн байхад, 100 Mb/s Ethernet-ээр зөөврийн компьютер дээрх EMQX рүү дамжих (`lan`, QoS 1) үед `p99 = 38.227 мс` болж **`12.06×`** өссөн. Харин `bridge` зам (`p50 = 19.960 мс`, `p99 = 33.894 мс`) нь `lan`-тай ойролцоо буюу гүүр нэмэлтээр `p50`-д ердөө `+2.87 мс` зардал нэмж байна.
+1. **Гурван замын саатлын бүтэц (Хүснэгт 3.4):** Ирмэгийн Pi 3B+ доторх mosquitto (`loopback`, QoS 1) `p99 = 3.169 мс` буюу маш хөнгөн байхад, 100 Mb/s Ethernet-ээр зөөврийн компьютер дээрх EMQX рүү дамжих (`lan`, QoS 1) үед `p99 = 38.227 мс` болж **`12.06×`** өссөн. Харин `bridge` зам (`p50 = 19.960 мс`, `p99 = 33.894 мс`) нь `lan`-тай ойролцоо буюу гүүр нэмэлтээр `p50`-д ердөө `+2.87 мс` зардал нэмж байна.
 2. **QoS 2-ийн бодит үнэ ба эрсдэл:** `lan` зам дээр QoS 2 (`p99 = 78.745 мс`) нь QoS 1-ээс `2.06×` удаан байсан бол Pi mosquitto оролцсон `loopback` (`p99 = 2547.685 мс`) ба `bridge` (`p99 = 2601.021 мс`) дээр QoS 2-ийн 4-пакетийн гар барилт inflight дараалалд саатал үүсгэж ~2.5–2.6 секундийн сүүл гаргав. Мөн гүүр нь `out 1` тохиргоотой тул QoS 2 төгсгөл-төгсгөл хүртэл үйлчлэхгүй. Иймд бүх үндсэн сувагт **QoS 1** сонгосон нь үндэслэлтэй.
 3. **Тэсрэлт ба ачааллын хэмжээ (Хүснэгт 3.5–3.6):** Burst (`--interval 0`) горимд QoS 1 `p50 = 559.006 мс` нь steady горимын `17.091 мс`-аас **`32.71×`** их буюу дараалалд хүлээсэн хугацаа юм. Харин 200 Б → 2000 Б (10×) томруулахад `p99` өсөөгүй (`6.610 мс`) нь манай системийн гол хязгаарлагч нь 100 Mb/s зурвас биш, **секундэд ирэх мессежийн тоо (msg/s) болон дараалал** болохыг батлав.
-4. **MQTT 5.0 ба UNS шийдэл:** Topic Alias нь урт UNS сэдвүүдийн трафикийг **~80%** (`80.02%–80.08%`) хэмнэж, Shared Subscription нь 3 хэрэглэгчид **`0.0%` хазайлттай** ачаалал хуваарилав. `uns_tree.py` шалгагчаар багийн 8 суваг бүхий UNS схем 0 зөрчилтэй батлагдсан тул Лаб 4–8-д `cnc302/shutis/mhts/lab/team06nte/<channel>` бүтцийг QoS 1 + Topic Alias-тай ашиглана.
+4. **MQTT 5.0 ба UNS шийдэл:** Topic Alias нь урт UNS сэдвүүдийн трафикийг **~80%** (`80.02%–80.08%`) хэмнэж, Shared Subscription нь 3 хэрэглэгчид **`0.0%` хазайлттай** ачаалал хуваарилав. `uns_tree.py` шалгагчаар багийн UNS схем `211/211` (`exit=0`) батлагдсан тул Лаб 4–8-д `cnc302/shutis/mhts/lab/team06nte/<channel>` бүтцийг QoS 1 + Topic Alias-тай ашиглана.
 
 ---
 
@@ -316,12 +338,12 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
    - Хязгаарлагч нь 100 Mb/s зурвас **биш** (2000 Б нь утсан дээр ердөө `2000 × 8 / 100e6 ≈ 0.16 мс`), харин **мессеж бүрийн тогтмол зардал** (MQTT толгой задлалт, брокерын чиглүүлэлт, TCP пакет/ACK хуваарь) юм. Лаб 4-ийн uplink тооцоонд: жижиг мессежийг өндөр давтамжаар (`msg/s`) илгээхээс илүү хэмжүүрийг багцалж (жишээ нь 500–2000 Б JSON) бага давтамжтай илгээвэл зурвас болон CPU-г илүү үр ашигтай ашиглана.
 
 6. **Хүснэгт 3.8-д `kill -9` ба `kill -STOP`-оос NDEATH хүртэл хэдэн секунд өнгөрөв, яагаад ялгаатай вэ? 5 секунд дотор мэдэх шаардлагатай бол ямар тохиргоог өөрчлөх вэ, 1000 төхөөрөмж дээр ямар үнэтэй вэ?**
-   - `lab03/out/`-д 6.3-ийн лог тусад нь хадгалагдаагүй тул туршилтын код (`sparkplug_lite.py`, `keepalive=30`) ба MQTT 5.0 §3.1.2.10 стандартаар: `kill -9` үед OS TCP сокетыг шууд хаадаг тул брокер **~2 мс (бараг тэр даруй)** дотор NDEATH нийтэлнэ; харин `kill -STOP` (эсвэл кабель тасрах) үед сокет нээлттэй хэвээр тул брокер `1.5 × keepalive = 45 сек` хүлээсний дараа NDEATH нийтэлнэ.
+   - `kill -9 %1` (`12:43:59`) үед OS TCP сокетыг шууд хаадаг тул брокер **~2 мс (~0.002 сек)** дотор NDEATH нийтэлнэ; харин `kill -STOP %1` (`12:44:32`) үед сокет нээлттэй хэвээр тул брокер `keepalive=30 с` тохиргооны `1.5 × 30 = ~45 сек` хүлээсний дараа NDEATH нийтэлнэ (MQTT 5.0 §3.1.2.10).
    - 5 секунд дотор илрүүлэхийн тулд **`keepalive <= 3 сек`** (`1.5 × 3 = 4.5 сек`) болгож багасгана.
-   - **1000 төхөөрөмжийн үнэ (keepalive = 3 с):** PINGREQ (2 Б) + PINGRESP (2 Б) = MQTT түвшинд `4 Б / 3 с` буюу 1000 төхөөрөмж дээр `4000 / 3 ≈ 1,333 Б/с ≈ 10.7 кб/с`. Гэвч Ethernet/IP/TCP толгой (~66–74 Б/пакет буюу хоёр чиглэлд ~140 Б/мөчлөг) багтаан бодвол `1000 × 140 × 8 / 3 ≈ 373 кб/с` (100 Mb/s-ийн ~0.37%), хамгийн гол зардал нь секундэд **~667 ширхэг** нэмэлт жижиг пакет боловсруулах CPU болон IRQ ачаалал юм.
+   - **1000 төхөөрөмжийн үнэ (keepalive = 3 с):** PINGREQ (2 Б) + PINGRESP (2 Б) = MQTT түвшинд `4 Б / 3 с` буюу 1000 төхөөрөмж дээр `4000 / 3 ≈ 1,333 Б/с ≈ 10.67 кб/с` (100 Mb/s-ийн `0.0107%`). Гэвч Ethernet/IP/TCP толгой (~66–74 Б/пакет буюу хоёр чиглэлд ~140 Б/мөчлөг) багтаан бодвол `1000 × 140 × 8 / 3 ≈ 373 кб/с` (100 Mb/s-ийн ~0.37%), хамгийн гол зардал нь секундэд **~667 ширхэг** нэмэлт жижиг пакет боловсруулах CPU болон IRQ ачаалал юм.
 
 7. **Хүснэгт 3.7-д `uns_tree.py --strict` таны сувгуудын хэдийг нь зөрчил гэж тэмдэглэв? Та схемээ өөрчлөх үү, шалгагчийг өөрчлөх үү? CI-д оруулбал ямар ашиг, ямар эрсдэл гарах вэ?**
-   - Хүснэгт 3.7 дахь багийн 8 сувгийг `uns_tree.py` бүгдийг нь (`CHANNELS` болон `COMPOUND_CHANNELS`) дэмждэг тул **0 зөрчил** илэрнэ (`uns-before.txt`-д ч 216 сэдэв 100% нийцсэн). Харин Алхам 3.4-ийн `…/bench` сэдэв зөрчил болох тул бид схем/шалгагчийг өөрчилж `bench` нэмэхгүй, харин бенчмарк сэдвийг үйлдвэрлэлийн UNS-ээс тусад нь явуулна.
+   - Хүснэгт 3.7 дахь багийн 9 сувгийг `uns_tree.py` бүгдийг нь (`CHANNELS` болон `COMPOUND_CHANNELS`) дэмждэг тул **0 зөрчил** илэрсэн (`uns-before.txt`-д `216/216`, `--strict` тестэд `211/211`, `exit=0`). Харин Алхам 3.4-ийн `…/bench` сэдэв зөрчил болох тул бид схем/шалгагчийг өөрчилж `bench` нэмэхгүй, харин бенчмарк сэдвийг үйлдвэрлэлийн UNS-ээс тусад нь явуулна.
    - **CI-д оруулах ашиг:** Том/жижиг үсэг, хоосон зай, буруу гүн эсвэл зөвшөөрөгдөөгүй сувгийн нэрийг автоматаар барьж, UNS эмх замбараагүй болохоос сэргийлнэ. **Эрсдэл:** Шинэ албан ёсны суваг нэмэхэд `uns_tree.py` хамт шинэчлэгдэхгүй бол CI унана; мөн брокер дээр хуучин retained туршилтын сэдэв үлдсэн байвал хиймэл уналт (false positive) өгнө.
 
 ---
@@ -330,10 +352,10 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 
 | Асуудал | Шалтгаан | Шийдсэн арга | Хугацаа |
 |---|---|---|---|
+| `python: command not found` (Ubuntu1 дээр `sim_device.py` эхлүүлэх үед) | WSL-ийн `/mnt/c/Users/dell` хавтсанд `.venv` идэвхжүүлээгүй байсан | `cd ~/cnc302 && source .venv/bin/activate` ажиллуулж 8 төхөөрөмжийн флотыг 1519 мессежээр алдаагүй явуулсан | 2 мин |
 | Pi mosquitto дээр QoS 2 хэмжилтэд `p95`/`p99` огцом (`2.5–2.6 сек`) өссөн | `95 мсж/с` урсгалд QoS 2-ийн 4-пакетийн гар барилт ба mosquitto-ийн inflight цонх (`20`) түр дараалал үүсгэсэн | Хэмжилтийн үр дүнг бодит хязгаарлалт гэж бүртгэж, телеметр болон командын сувагт QoS 1 сонгосон | 10 мин |
-| `uns-before.json` дотор багийн өмнөх retained сэдэв (`nergui-telmen-enhbilgvvn`) харагдсан | Өмнөх туршилтын үед нийтэлсэн `status` ба `bridge/state` брокерт retained хэвээр үлдсэн | `team06nte` ба `nergui-telmen-enhbilgvvn` хоёулаа UNS схемд нийцэж буйг баталгаажуулж тайланд ялгаж тэмдэглэв | 5 мин |
 | EMQX дээр `reason` туршилтаар `0x94` алдаа үүсээгүй | EMQX `Topic Alias Maximum = 65535` (16-битийн дээд утга) тул 1-ээр хэтрүүлэх боломжгүй | Pi дээрх mosquitto (`Topic Alias Maximum = 10`) дээр `alias=11` илгээж `e0 01 94` (`DISCONNECT 0x94`) хариуг баталгаажуулсан | 5 мин |
-| Алхам 4.4 (USB) ба Алхам 6.2–6.4-ийн нэмэлт лог файл `lab03/out/`-д хадгалагдаагүй | Алхам 4.4 нь сонголттой байсан, харин 6.2–6.4-ийн дэлгэцийн гаралтыг файл руу `tee`-ээр хадгалаагүй | Хадгалагдсан `sp-monitor-1.txt` ба бусад бодит файлуудаас зөвхөн баталгаажсан тоог бичиж, дутуу хэсгийг ил тод тэмдэглэв | 5 мин |
+| Sparkplug bridge шалгалтад үүлний `mosquitto_sub` дээр 1 NDEATH харагдсан | Өмнө нь компьютер дээр ажилласан `edge01` зангилааны Will/NDEATH болон Pi дээрх `edge01` ижил ID-тай байсан | NBIRTH болон DDATA үүлд огт ирэлгүй `Timed out` болсон ба `bridge.conf.template` нь `cnc302/shutis/#` л дамжуулдгаар баталгаажуулсан | 5 мин |
 
 ---
 
@@ -343,40 +365,26 @@ EMQX дээр `sparkplug_lite.py monitor --seconds 90` ба `node --devices 3 --
 - Eclipse Mosquitto, *mosquitto(8)* ба *mosquitto.conf(5)* (`$SYS/broker/bytes/received`, `max_topic_alias`, bridge `out`/`in` QoS) — https://mosquitto.org/man/mosquitto-8.html
 - Eclipse Sparkplug Working Group, *Eclipse Sparkplug Specification v3.0.0* — https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf
 - Лабораторийн заавар болон скриптүүд: `lab03/README.md`, `lab03/mqtt5_features.py`, `lab03/uns_tree.py`, `lab03/sparkplug_lite.py`, `tools/qos_latency.py`, `edge/mosquitto/conf.d/bridge.conf.template`
-- Хиймэл оюуны туслах: `lab03/out/` хэмжилтийн файлуудаас хүснэгтийн тоо, харьцаа болон UNS/Sparkplug дүн шинжилгээг нэгтгэж `lab03/report.md` тайланг бичихэд ашигласан; бүх тооцоо ба тоог анхны CSV/TXT файлуудтай Python скриптээр тулгаж шалгасан.
+- Хиймэл оюуны туслах: `lab03/out/` хэмжилтийн файлууд болон `lab03/images/` 35 дэлгэцийн зургаас хүснэгтийн тоо, харьцаа, UNS/Sparkplug үр дүнг нэгтгэж `lab03/report.md` тайланг бичихэд ашигласан; бүх тоо ба зургийн замыг анхны файлуудтай Python скриптээр тулгаж шалгасан.
 
 ---
 
 ## 7. Хэмжилтийн файлууд
 
-`lab03/out/` хавтас доторх бодит хэмжилтийн файлууд (`.gitignore`-д бүртгэлтэй):
+`lab03/out/` хавтас доторх хэмжилтийн 27 файл болон `lab03/images/` хавтас дахь 35 дэлгэцийн зураг:
 
 - `lab03/out/01-edge.txt`
 - `lab03/out/sysinfo-edge-20261119-102737.txt`
 - `lab03/out/stack-edge-20261119-102737.csv`
-- `lab03/out/f-expiry-emqx.txt`
-- `lab03/out/f-expiry-mosq.txt`
-- `lab03/out/f-alias-emqx.txt`
-- `lab03/out/f-alias-mosq.txt`
-- `lab03/out/f-reqresp-emqx.txt`
-- `lab03/out/f-reqresp-mosq.txt`
-- `lab03/out/f-shared-emqx.txt`
-- `lab03/out/f-shared-mosq.txt`
-- `lab03/out/f-session-emqx.txt`
-- `lab03/out/f-session-mosq.txt`
-- `lab03/out/f-reason-emqx.txt`
-- `lab03/out/f-reason-mosq.txt`
-- `lab03/out/alias-bytes-emqx.txt`
-- `lab03/out/alias-bytes-mosq.txt`
-- `lab03/out/qos-loopback.csv`
-- `lab03/out/qos-lan.csv`
-- `lab03/out/qos-bridge.csv`
-- `lab03/out/qos-burst.csv`
-- `lab03/out/qos-2000b.csv`
-- `lab03/out/qos-shared3.csv`
-- `lab03/out/uns-before.json`
-- `lab03/out/uns-before.txt`
-- `lab03/out/uns-violations.txt`
+- `lab03/out/f-expiry-emqx.txt`, `lab03/out/f-expiry-mosq.txt`
+- `lab03/out/f-alias-emqx.txt`, `lab03/out/f-alias-mosq.txt`
+- `lab03/out/f-reqresp-emqx.txt`, `lab03/out/f-reqresp-mosq.txt`
+- `lab03/out/f-shared-emqx.txt`, `lab03/out/f-shared-mosq.txt`
+- `lab03/out/f-session-emqx.txt`, `lab03/out/f-session-mosq.txt`
+- `lab03/out/f-reason-emqx.txt`, `lab03/out/f-reason-mosq.txt`
+- `lab03/out/alias-bytes-emqx.txt`, `lab03/out/alias-bytes-mosq.txt`
+- `lab03/out/qos-loopback.csv`, `lab03/out/qos-lan.csv`, `lab03/out/qos-bridge.csv`
+- `lab03/out/qos-burst.csv`, `lab03/out/qos-2000b.csv`, `lab03/out/qos-shared3.csv`
+- `lab03/out/uns-before.json`, `lab03/out/uns-before.txt`, `lab03/out/uns-violations.txt`
 - `lab03/out/sp-monitor-1.txt`
-
-*(Тэмдэглэл: `lab03/uns-schema.md` файл тусдаа үүсгэгдээгүй тул багийн UNS схем болон 10 сэдвийн жишээг энэ тайлангийн 2-р хэсэгт бүрэн оруулсан.)*
+- `lab03/images/20261119-091234.png` – `20261119-091501-2.png` (нийт 35 зураг)

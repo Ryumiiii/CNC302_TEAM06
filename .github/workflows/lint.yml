@@ -25,6 +25,7 @@ jobs:
 
       - name: YAML ба JSON
         run: |
+          pip install -q pyyaml
           python - <<'EOF'
           import glob, json, yaml, sys
           bad = 0
