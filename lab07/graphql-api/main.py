@@ -1,3 +1,4 @@
+
 """
 CNC302 Лаб 7 — GraphQL давхарга (өөрсдийн REGISTRY + InfluxDB 3 дээр)
 
@@ -27,6 +28,10 @@ overlay: `docker compose -f docker-compose.yml -f docker-compose.tb.yml
 ⚠ Энэ файлд ХОЁР САНААТАЙ ЭМЗЭГ БАЙДАЛ бий. Тэмдэглэгээг нь хайж ол.
 """
 from __future__ import annotations
+
+import asyncio
+import paho.mqtt.client as mqtt
+from fastapi import WebSocket, WebSocketDisconnect
 
 import os
 from dataclasses import dataclass
@@ -85,36 +90,57 @@ ANONYMOUS = Principal(subject="anonymous", roles=[])
 
 def decode_token(token: str) -> Principal:
     """
-    OIDC токеныг задлан шинжилнэ.
-
-    # ⚠ САНААТАЙ ЭМЗЭГ БАЙДАЛ (Лаб 7-д засна) #1:
-    #   гарын үсгийг ШАЛГАХГҮЙ, `exp`-ийг ч шалгахгүй. Хэн ч дурын
-    #   claims бичээд admin болно. Лаб 7-ын Алхам 6-д үүнийг халдлагаар
-    #   нотолж, Алхам 7.1-д засна.
-    #
-    # TODO(оюутан): Dex-ийн JWKS-ээр гарын үсгийг шалгах (README 7.1):
-    #   jwks_uri-г {OIDC_ISSUER}/.well-known/openid-configuration-оос ав,
-    #   jwt.decode(token, jwks, algorithms=["RS256"], audience="cnc302",
-    #              issuer=OIDC_ISSUER, options={...})
+    OIDC токены гарын үсэг, хугацаа,
+    issuer болон audience-ийг баталгаажуулна.
     """
-    from jose import jwt
-    claims = jwt.get_unverified_claims(token)   # ← ЭМЗЭГ
+    try:
+        claims = jwt.decode(token, _jwks(), **_VERIFY)
+
+    except JWTError:
+        claims = jwt.decode(
+            token,
+            _jwks(force=True),
+            **_VERIFY
+        )
+
     roles = claims.get("groups") or claims.get("roles") or ["viewer"]
+
     if isinstance(roles, str):
         roles = [roles]
-    return Principal(subject=claims.get("sub", "unknown"), roles=list(roles),
-                     tenant=claims.get("tenant", "default"))
+
+    return Principal(
+        subject=claims.get("sub", "unknown"),
+        roles=list(roles),
+        tenant=claims.get("tenant", "default")
+    )
 
 
-async def get_principal(authorization: Optional[str] = Header(None)) -> Principal:
+async def get_principal(
+    authorization: Optional[str] = Header(None)
+) -> Principal:
+
     if not authorization:
         return ANONYMOUS
+
     if not authorization.lower().startswith("bearer "):
-        raise HTTPException(401, "Bearer токен шаардлагатай")
+        raise HTTPException(
+            401, "Bearer токен шаардлагатай"
+        )
+
     try:
-        return decode_token(authorization.split(" ", 1)[1])
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(401, f"Токен буруу: {exc}") from exc
+        return decode_token(
+            authorization.split(" ", 1)[1]
+        )
+
+    except JWTError as exc:
+        raise HTTPException(
+            401, "Токен хүчингүй эсвэл хугацаа дууссан"
+        ) from exc
+
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            503, "OIDC сервертэй холбогдох боломжгүй"
+        ) from exc
 
 
 # ─────────────────────── Registry клиент (Лаб 2) ───────────────────────
@@ -139,10 +165,13 @@ class RegistryClient:
 registry = RegistryClient(REGISTRY_URL)
 
 
-async def influx_sql(q: str) -> list[dict]:
+async def influx_sql(q: str, params: Optional[dict] = None) -> list[dict]:
+    payload = {"db": INFLUX_DB, "q": q, "format": "json"}
+    if params is not None:
+        payload["params"] = params
     async with httpx.AsyncClient(timeout=30) as c:
         r = await c.post(f"{INFLUX_URL}/api/v3/query_sql",
-                         json={"db": INFLUX_DB, "q": q, "format": "json"})
+                         json=payload)
         r.raise_for_status()
         return r.json()
 
@@ -156,6 +185,14 @@ class Reading:
     temperature: Optional[float] = None
     humidity: Optional[float] = None
     vibration_rms: Optional[float] = None
+
+
+@strawberry.type
+class DeviceStats:
+    avg: float | None
+    min: float | None
+    max: float | None
+    samples: int
 
 
 @strawberry.type
@@ -186,8 +223,9 @@ class Device:
         p.require("telemetry:read")
         rows = await influx_sql(
             f"SELECT time, device, temperature, humidity, vibration_rms "
-            f"FROM telemetry WHERE device = '{self.name}' "
-            f"ORDER BY time DESC LIMIT {min(limit, 500)}")
+            "FROM telemetry WHERE device = $device "
+            f"ORDER BY time DESC LIMIT {max(1, min(limit, 500))}",
+            params={"device": self.name})
         return [Reading(time=str(r.get("time")), device=str(r.get("device")),
                         temperature=r.get("temperature"),
                         humidity=r.get("humidity"),
@@ -247,22 +285,78 @@ class Query:
                 for f in data.get("firmware", [])]
 
     @strawberry.field
-    async def anomalies(self, info: strawberry.Info, hours: int = 24, limit: int = 100) -> list[Reading]:
+    async def anomalies(self, info: strawberry.Info, hours: int = 24,
+                        limit: int = 100) -> list[Reading]:
         """Лаб 6-ийн ирмэгийн дүгнэлтээр илэрсэн гажлууд."""
         p: Principal = info.context["principal"]
         p.require("telemetry:read")
+        if not 1 <= hours <= 8760:
+            raise ValueError("Invalid hours")
         rows = await influx_sql(
-            f"SELECT time, device, temperature, vibration_rms FROM telemetry "
-            f"WHERE vibration_rms > 1.5 "
+            "SELECT time, device, temperature, vibration_rms FROM telemetry "
+            "WHERE vibration_rms > 1.5 "
             f"AND time > now() - INTERVAL '{int(hours)} hours' "
-            f"ORDER BY time DESC LIMIT {min(limit, 500)}")
+            f"ORDER BY time DESC LIMIT {max(1, min(limit, 500))}")
         return [Reading(time=str(r.get("time")), device=str(r.get("device")),
                         temperature=r.get("temperature"),
                         vibration_rms=r.get("vibration_rms")) for r in rows]
 
-    # TODO(оюутан): `deviceStats(device: String!, hours: Int!)` талбар нэмнэ
-    #   — дундаж, хамгийн их, хамгийн бага температур, дээжийн тоог буцаана.
-    #   InfluxDB-д нэгтгэлийг хийлгэнэ (SQL-ийн avg/min/max), Python дээр биш.
+    @strawberry.field
+    async def device_stats(self, info: strawberry.Info, device: str,
+                           hours: int = 24) -> DeviceStats:
+        """Төхөөрөмжийн температурын нэгтгэсэн статистик."""
+        p: Principal = info.context["principal"]
+        p.require("telemetry:read")
+        if not 1 <= hours <= 8760:
+            raise ValueError("Invalid hours")
+        if not device.strip():
+            raise ValueError("Invalid device ID")
+        rows = await influx_sql(
+            "SELECT avg(temperature) AS avg, min(temperature) AS min, "
+            "max(temperature) AS max, count(temperature) AS samples "
+            "FROM telemetry WHERE device = $device "
+            f"AND time > now() - INTERVAL '{int(hours)} hours'",
+            params={"device": device})
+        r = rows[0] if rows else {}
+        return DeviceStats(avg=r.get("avg"), min=r.get("min"),
+                           max=r.get("max"), samples=int(r.get("samples") or 0))
+
+
+    @strawberry.field
+    async def device_stats_py(
+        self,
+        info: strawberry.Info,
+        device: str,
+        hours: int = 24
+    ) -> DeviceStats:
+
+        p: Principal = info.context["principal"]
+        p.require("telemetry:read")
+
+        if not 1 <= hours <= 8760:
+            raise ValueError("Invalid hours")
+
+        rows = await influx_sql(
+            "SELECT temperature FROM telemetry "
+            "WHERE device = $device "
+            f"AND time > now() - INTERVAL '{int(hours)} hours'",
+            params={"device": device}
+        )
+
+        values = [
+            float(r["temperature"])
+            for r in rows
+            if r.get("temperature") is not None
+        ]
+
+        print(f"[Python] InfluxDB rows: {len(rows)}", flush=True)
+
+        return DeviceStats(
+            avg=sum(values) / len(values) if values else None,
+            min=min(values) if values else None,
+            max=max(values) if values else None,
+            samples=len(values)
+        )
 
 
 @strawberry.type
@@ -286,7 +380,28 @@ class Mutation:
 #   Засварын чиглэл (README 7.2): strawberry.extensions-ийн
 #   MaxAliasesLimiter, MaxTokensLimiter, QueryDepthLimiter,
 #   DisableIntrospection.
-schema = strawberry.Schema(query=Query, mutation=Mutation)
+import os
+from strawberry.extensions import (
+    DisableIntrospection,
+    MaxAliasesLimiter,
+    MaxTokensLimiter,
+    QueryDepthLimiter,
+)
+
+exts = [
+    QueryDepthLimiter(max_depth=6),
+    MaxAliasesLimiter(max_alias_count=15),
+    MaxTokensLimiter(max_token_count=1000),
+]
+
+if os.environ.get("ENV", "production") == "production":
+    exts.append(DisableIntrospection())
+
+schema = strawberry.Schema(
+    query=Query,
+    mutation=Mutation,
+    extensions=exts,
+)
 
 
 async def context_getter(principal: Principal = Depends(get_principal)) -> dict:
@@ -330,3 +445,94 @@ async def rest_devices(principal: Principal = Depends(get_principal),
             "devices": [{"id": d["id"], "name": d["id"],
                          "state": d.get("state")}
                         for d in data.get("devices", [])]}
+@app.websocket("/ws/telemetry")
+async def ws_telemetry(ws: WebSocket):
+
+    token = ws.query_params.get("token")
+
+    try:
+        if not token:
+            raise ValueError("Token required")
+
+        principal = decode_token(token)
+        principal.require("telemetry:read")
+
+    except Exception:
+        await ws.close(code=1008)
+        return
+
+    await ws.accept()
+
+    loop = asyncio.get_running_loop()
+    queue = asyncio.Queue(maxsize=1000)
+
+    def enqueue(payload):
+        if not queue.full():
+            queue.put_nowait(payload)
+
+    def on_connect(client, userdata, flags,
+                   reason_code, properties):
+        if reason_code == 0:
+            client.subscribe(
+                "cnc302/+/+/+/+/telemetry"
+            )
+
+    def on_message(client, userdata, msg):
+        loop.call_soon_threadsafe(
+            enqueue,
+            msg.payload.decode("utf-8")
+        )
+
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION2
+    )
+
+    client.on_connect = on_connect
+    client.on_message = on_message
+
+    try:
+        client.connect_async("emqx", 1883, 60)
+        client.loop_start()
+
+        while True:
+            try:
+                message = await asyncio.wait_for(
+                    queue.get(), timeout=1
+                )
+                await ws.send_text(message)
+
+            except asyncio.TimeoutError:
+                continue
+
+    except WebSocketDisconnect:
+        pass
+
+    finally:
+        client.disconnect()
+        client.loop_stop()
+
+_JWKS, _JWKS_AT = None, 0.0
+
+
+def _jwks(force: bool = False) -> dict:
+    """OIDC Discovery ашиглан JWKS авч, 5 минут кэшлэнэ."""
+    global _JWKS, _JWKS_AT
+
+    if force or _JWKS is None or time.time() - _JWKS_AT > 300:
+
+        conf = httpx.get(
+            f"{OIDC_ISSUER}/.well-known/openid-configuration",
+            timeout=10
+        )
+        conf.raise_for_status()
+
+        response = httpx.get(
+            conf.json()["jwks_uri"],
+            timeout=10
+        )
+        response.raise_for_status()
+
+        _JWKS = response.json()
+        _JWKS_AT = time.time()
+
+    return _JWKS
