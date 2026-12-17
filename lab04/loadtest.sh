@@ -92,7 +92,7 @@ BENCH_NAME="cnc302-bench-$$"
 
 run_bench() {
   if have_docker; then
-    docker run --rm --name "$BENCH_NAME" --network host \
+    docker run --rm --name "$BENCH_NAME" --network "${BENCH_NETWORK:-host}" \
       --ulimit nofile=65535:65535 "$IMAGE" "$@"
   else
     emqtt_bench "$@"
@@ -104,7 +104,7 @@ run_bench() {
 run_bench_for() {
   local secs="$1"; shift
   if have_docker; then
-    timeout "$secs" docker run --rm --name "$BENCH_NAME" --network host \
+    timeout "$secs" docker run --rm --name "$BENCH_NAME" --network "${BENCH_NETWORK:-host}" \
       --ulimit nofile=65535:65535 "$IMAGE" "$@" || true
     docker rm -f "$BENCH_NAME" >/dev/null 2>&1 || true
   else
@@ -129,12 +129,22 @@ wire_bytes() {
 # Брокер TCP түвшинд хариулж байна уу? Ханасан брокер шинэ холболт авахаа
 # больдог — тэр үед ramp-ыг цаашид үргэлжлүүлэх нь утгагүй.
 broker_alive() {
+  if have_docker && [ "${BENCH_NETWORK:-host}" != "host" ]; then
+    docker run --rm \
+      --network "$BENCH_NETWORK" \
+      busybox:1.36 \
+      nc -z -w 4 "$HOST" "$PORT" >/dev/null 2>&1
+    return $?
+  fi
+
   if timeout 4 bash -c "exec 3<>/dev/tcp/$HOST/$PORT" 2>/dev/null; then
     return 0
   fi
+
   if command -v nc >/dev/null 2>&1 && nc -z -w 4 "$HOST" "$PORT" 2>/dev/null; then
     return 0
   fi
+
   return 1
 }
 
